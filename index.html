@@ -45,6 +45,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .topo h1 { margin: 0; font-size: 20px; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
 .topo h1 .ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--verde); box-shadow: 0 0 0 4px var(--verde-bg); }
 .status { color: var(--suave); font-size: 13px; margin-top: 1px; }
+.status.atrasado { color: var(--vermelho); font-weight: 600; }
+.avisar { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; padding: 0 16px; border-radius: 10px;
+  background: var(--vermelho-bg); color: var(--vermelho); font-weight: 600; font-size: 15px; text-decoration: none; }
+.avisar[hidden] { display: none; }
 .abas { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
 .abas::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
 .aba { flex: none; border: 0; background: var(--chip); padding: 7px 13px; border-radius: 999px; font-size: 14px; font-weight: 600; }
@@ -153,6 +157,7 @@ dialog::backdrop { background: rgba(0,0,0,.5); }
   <div class="topo-int">
     <h1><span class="ponto"></span>Radar do Rafael</h1>
     <div class="status" id="status">Carregando…</div>
+    <a class="avisar" id="avisar" target="_blank" rel="noopener" hidden>Avisar o Pedro no WhatsApp</a>
     <nav class="abas" id="abas"></nav>
     <div class="barra">
       <button class="btn-filtro" id="abrirFiltros">Filtros<span class="qtd" id="qtdFiltros" hidden></span></button>
@@ -616,6 +621,12 @@ async function carregar() {
   const novos = dados.leads.filter(ehNovo).length;
   const mudaram = dados.leads.filter(mudouRecente).length;
   $('status').textContent = `Atualizado ${haQuanto(dados.atualizado_em)} · ${dados.leads.length} carros${novos ? ` · ${novos} novos` : ''}${mudaram ? ` · ${mudaram} mudaram de preço` : ''}`;
+  // rodadas às 7h, 13h, 18h e 22h: mais de 14 h sem lista nova quer dizer que o Mac parou
+  const atrasado = Date.now() - new Date(dados.atualizado_em) > 14 * 36e5;
+  $('status').classList.toggle('atrasado', atrasado);
+  $('avisar').hidden = !atrasado;
+  $('avisar').href = 'https://wa.me/5531987860186?text=' + encodeURIComponent(
+    `Pedro, o Radar do Rafael não atualiza desde ${new Date(dados.atualizado_em).toLocaleString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.`);
   if (novos && estado.aba === 'todos' && !sessionStorage.getItem('abriuNovos')) {
     estado.aba = 'novos';
     try { sessionStorage.setItem('abriuNovos', '1'); } catch {}
